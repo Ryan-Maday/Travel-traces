@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>寰宇足迹 Stats Master 🌏</title>
+    <style>
+        :root {
+            /* --- 浅色模式 --- */
+            --bg-body: #f4f6f9;
+            --bg-card: rgba(255, 255, 255, 0.95);
+            --text-main: #1f2937;
+            --text-sub: #64748b;
+            --accent: #4f46e5;
+            --accent-grad: linear-gradient(135deg, #4f46e5, #8b5cf6);
+            --gold: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --china-color: #e11d48;
+            --world-color: #0ea5e9;
+            --border: rgba(255,255,255,0.8);
+            --shadow: 0 8px 24px rgba(0,0,0,0.06);
+            
+            /* 动态背景 */
+            --orb-1: #e0e7ff; --orb-2: #ffe4e6; --orb-3: #e0f2fe;
+        }
+
+        [data-theme="dark"] {
+            /* --- 深色模式 --- */
+            --bg-body: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.9);
+            --text-main: #f1f5f9;
+            --text-sub: #94a3b8;
+            --accent: #818cf8;
+            --accent-grad: linear-gradient(135deg, #6366f1, #a855f7);
+            --gold: #fbbf24;
+            --china-color: #fb7185;
+            --world-color: #38bdf8;
+            --border: rgba(255,255,255,0.1);
+            --shadow: 0 8px 24px rgba(0,0,0,0.4);
+
+            --orb-1: #1e1b4b; --orb-2: #4c0519; --orb-3: #0c4a6e;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding-bottom: 120px;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* --- 🌌 背景 --- */
+        .ambient-bg {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -5;
+            background: var(--bg-body); overflow: hidden; pointer-events: none;
+        }
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.5;
+            animation: float 20s infinite alternate ease-in-out;
+        }
+        .orb-1 { top: -10%; left: -10%; width: 70vw; height: 70vw; background: var(--orb-1); }
+        .orb-2 { bottom: 0%; right: -10%; width: 60vw; height: 60vw; background: var(--orb-2); animation-delay: -5s; }
+        .orb-3 { top: 40%; left: 30%; width: 50vw; height: 50vw; background: var(--orb-3); animation-delay: -8s; }
+        @keyframes float { from {transform: translate(0,0);} to {transform: translate(30px, -30px);} }
+
+        /* --- 顶部导航 --- */
+        .header-sticky {
+            position: sticky; top: 0; z-index: 100;
+            background: var(--bg-card);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding-top: env(safe-area-inset-top);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .nav-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 20px;
+        }
+        .app-title { font-size: 1.2rem; font-weight: 800; color: var(--text-main); letter-spacing: 0.5px; }
+
+        /* 核心修复：可隐藏的控制区 */
+        .header-controls {
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+            max-height: 100px; opacity: 1;
+        }
+        .header-controls.hidden { max-height: 0; opacity: 0; pointer-events: none; }
+
+        /* 模式切换器 */
+        .mode-switch-container { display: flex; justify-content: center; padding-bottom: 10px; }
+        .mode-switch { background: rgba(0,0,0,0.05); padding: 4px; border-radius: 20px; display: flex; }
+        .mode-btn {
+            padding: 6px 24px; border-radius: 16px; font-size: 0.9rem; font-weight: 600;
+            color: var(--text-sub); cursor: pointer; border: none; background: transparent; transition: all 0.3s;
+        }
+        .mode-btn.active { background: var(--bg-card); color: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        
+        /* A-Z */
+        .az-container { 
+            width: 100%; overflow-x: auto; padding: 0 15px 10px 15px; display: flex; gap: 6px; scrollbar-width: none; 
+        }
+        .az-container::-webkit-scrollbar { display: none; }
+
+        .az-item {
+            flex-shrink: 0; width: 28px; height: 28px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; font-size: 0.8rem; font-weight: 600;
+            background: rgba(0,0,0,0.04); color: var(--text-sub);
+            transition: 0.2s; cursor: pointer;
+        }
+        .az-item.active { background: var(--text-main); color: var(--bg-body); transform: scale(1.1); }
+
+        /* --- 视图 --- */
+        .view-section { display: none; padding: 20px; max-width: 1000px; margin: 0 auto; animation: fade 0.3s ease; }
+        .view-section.active { display: block; }
+        @keyframes fade { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+        /* --- 探索页 --- */
+        .search-wrap {
+            background: var(--bg-card); padding: 12px 16px; border-radius: 16px;
+            display: flex; align-items: center; margin-bottom: 25px;
+            border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+        .search-input { border:none; background:transparent; flex:1; margin-left:10px; font-size:1rem; color:var(--text-main); }
+
+        .region-group { 
+            background: var(--bg-card); border-radius: 16px; margin-bottom: 15px;
+            border: 1px solid var(--border); box-shadow: var(--shadow);
+            overflow: hidden; transition: all 0.3s;
+        }
+        
+        .region-header {
+            padding: 16px 20px; cursor: pointer; position: relative;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.5); transition: background 0.2s;
+        }
+        .region-header:active { background: rgba(0,0,0,0.05); }
+        
+        .region-title { font-size: 1rem; font-weight: 700; color: var(--text-main); }
+        .region-stats { font-size: 0.8rem; color: var(--text-sub); display: flex; align-items: center; gap: 8px; }
+        .region-chevron { transition: transform 0.3s; font-size: 0.8rem; opacity: 0.5; }
+        
+        /* 区域内置微型进度条 */
+        .region-progress-track {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 3px;
+            background: rgba(0,0,0,0.05); opacity: 0.5;
+        }
+        .region-progress-bar { height: 100%; transition: width 0.5s; }
+
+        /* 折叠状态 */
+        .region-group.collapsed .region-content { display: none; }
+        .region-group.collapsed .region-chevron { transform: rotate(-90deg); }
+        .region-group.collapsed .region-progress-track { opacity: 1; }
+
+        .region-content { padding: 15px; border-top: 1px solid var(--border); animation: fade 0.3s; }
+
+        .dest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px; }
+
+        .dest-card {
+            background: rgba(255,255,255,0.5); border-radius: 12px; padding: 12px 5px;
+            min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; border: 1px solid var(--border); cursor: pointer;
+            position: relative; transition: transform 0.1s; 
+        }
+        .dest-card:active { transform: scale(0.96); }
+        
+        .dest-card.checked { border-color: var(--success); background: rgba(16, 185, 129, 0.08); }
+        .dest-card.checked .dest-cn { color: var(--success); }
+        .dest-card.checked::after { content:'✓'; position:absolute; top:4px; right:4px; color:var(--success); font-size:10px; font-weight:900; }
+        .dest-card.has-photo::before { content:'📸'; position:absolute; top:4px; left:4px; font-size:10px; opacity:0.6; }
+        
+        .dest-cn { font-size: 0.85rem; font-weight: 700; color: var(--text-main); line-height: 1.2; pointer-events: none; }
+        .dest-en { font-size: 0.65rem; color: var(--text-sub); margin-top: 3px; line-height: 1.1; pointer-events: none; font-family: -apple-system, sans-serif; opacity: 0.8; }
+
+        /* --- 统计页 (Stats Master Style) --- */
+        .stats-dashboard {
+            background: var(--bg-card); padding: 35px 20px; border-radius: 24px;
+            text-align: center; margin-bottom: 25px; border: 1px solid var(--border);
+            box-shadow: var(--shadow); position: relative; overflow: hidden;
+        }
+        .stats-dashboard::before { content:''; position:absolute; top:0; left:0; width:100%; height:5px; background: var(--accent-grad); }
+        .big-stat-num { font-size: 3.8rem; font-weight: 800; color: var(--text-main); line-height: 1; }
+        .stat-label { color: var(--text-sub); margin-top: 8px; font-size: 0.9rem; }
+
+        /* 折叠卡片组 */
+        .stat-group {
+            background: var(--bg-card); border-radius: 20px; margin-bottom: 20px;
+            border: 1px solid var(--border); box-shadow: var(--shadow);
+            overflow: hidden; transition: all 0.3s ease;
+        }
+        .stat-group-header {
+            padding: 18px 20px; cursor: pointer;
+            display: flex; flex-direction: column; gap: 10px;
+            background: rgba(255,255,255,0.5); transition: background 0.2s;
+        }
+        .stat-group-header:active { background: rgba(0,0,0,0.05); }
+        
+        .stat-title-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .stat-group-title { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--text-main); }
+        .stat-chevron { transition: transform 0.3s; font-size: 0.8rem; color: var(--text-sub); }
+        
+        /* 组内总进度条 */
+        .stat-group-progress { width: 100%; display: flex; align-items: center; gap: 10px; }
+        .sg-track { flex: 1; height: 6px; background: rgba(0,0,0,0.05); border-radius: 4px; overflow: hidden; }
+        .sg-fill { height: 100%; border-radius: 4px; width: 0%; transition: width 1s ease; }
+        .sg-text { font-size: 0.8rem; font-weight: 700; color: var(--text-main); min-width: 35px; text-align: right; }
+
+        /* 内容折叠 */
+        .stat-group-content {
+            max-height: 0; opacity: 0; transition: max-height 0.4s cubic-bezier(0, 1, 0, 1), opacity 0.4s ease;
+        }
+        .stat-group.expanded .stat-group-content { max-height: 3000px; opacity: 1; }
+        .stat-group.expanded .stat-chevron { transform: rotate(180deg); }
+        
+        /* 成就墙 */
+        .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; padding: 20px; }
+        .badge-card {
+            background: rgba(0,0,0,0.02); border-radius: 12px; padding: 15px 5px; text-align: center; border: 1px solid transparent;
+            transition: all 0.3s; display: flex; flex-direction: column; align-items: center; height: 100%; opacity: 0.5; filter: grayscale(100%);
+        }
+        .badge-card.unlocked {
+            opacity: 1; filter: grayscale(0%); border-color: var(--gold);
+            background: linear-gradient(to bottom right, rgba(255,255,255,0.8), rgba(245, 158, 11, 0.1));
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15); transform: translateY(-2px);
+        }
+        .badge-icon { font-size: 2rem; margin-bottom: 6px; }
+        .badge-name { font-size: 0.8rem; font-weight: 700; color: var(--text-main); margin-bottom: 2px; }
+        .badge-desc { font-size: 0.6rem; color: var(--text-sub); }
+
+        /* 区域进度条列表 */
+        .progress-list { padding: 20px; }
+        .progress-item { margin-bottom: 15px; }
+        .pi-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; color: var(--text-main); font-weight: 500; }
+        .pi-track { height: 6px; background: rgba(0,0,0,0.05); border-radius: 3px; overflow: hidden; }
+        .pi-fill { height: 100%; border-radius: 3px; width: 0%; transition: width 0.8s; }
+
+        /* --- 相册页 --- */
+        .timeline-container { position: relative; padding-left: 20px; }
+        .timeline-container::before { content: ''; position: absolute; top: 0; bottom: 0; left: 6px; width: 2px; background: rgba(0,0,0,0.1); }
+        .timeline-group { margin-bottom: 35px; position: relative; }
+        .timeline-date-label { position: sticky; top: 65px; z-index: 10; display: inline-block; padding: 6px 12px; border-radius: 20px; background: var(--bg-card); color: var(--text-main); font-size: 0.85rem; font-weight: 700; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-left: 20px; margin-bottom: 15px; }
+        .timeline-dot { position: absolute; top: 12px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg-body); }
+        .timeline-content { margin-left: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+        
+        .gallery-card { background: var(--bg-card); padding: 8px 8px 12px 8px; border-radius: 8px; box-shadow: var(--shadow); border: 1px solid var(--border); cursor: pointer; transition: transform 0.2s; position: relative; }
+        .gallery-card.stack::before { content:''; position:absolute; top:3px; left:3px; width:100%; height:100%; background:var(--bg-card); border:1px solid var(--border); border-radius:8px; z-index:-1; transform:rotate(2deg); }
+        .stack-badge { position: absolute; top: -6px; right: -6px; background: var(--text-main); color: var(--bg-body); font-size: 0.7rem; padding: 2px 6px; border-radius: 10px; z-index: 2; font-weight: bold; }
+        .gallery-img-box { aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: #eee; margin-bottom: 8px; }
+        .gallery-img { width: 100%; height: 100%; object-fit: cover; }
+        .gallery-info { font-size: 0.85rem; font-weight: 600; color: var(--text-main); text-align: center; }
+        .gallery-type { font-size: 0.7rem; color: var(--text-sub); text-align: center; margin-top: 2px; }
+        .empty-gallery { text-align: center; padding: 60px 20px; color: var(--text-sub); margin-left: -20px; }
+
+        /* --- 弹窗 --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 1000; display: none; justify-content: center; align-items: flex-end; }
+        .modal-overlay.show { display: flex; animation: slideUp 0.3s; }
+        @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+        .modal-box { background: var(--bg-body); width: 100%; max-width: 600px; border-radius: 28px 28px 0 0; padding: 25px; max-height: 90vh; overflow-y: auto; box-shadow: 0 -10px 40px rgba(0,0,0,0.25); border-top: 1px solid var(--border); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { font-size: 1.5rem; font-weight: 800; }
+        .btn-close { background: rgba(0,0,0,0.05); border:none; width:32px; height:32px; border-radius:50%; font-size:1.2rem; color:var(--text-sub); cursor:pointer; display:flex;align-items:center;justify-content:center; }
+        .btn-action { width: 100%; padding: 16px; border-radius: 16px; font-size: 1rem; font-weight: 600; background: var(--bg-card); border: 2px dashed var(--text-sub); color: var(--text-sub); cursor: pointer; margin-bottom: 20px; transition: 0.2s; }
+        .btn-action.active { background: var(--success); color: white; border-color: var(--success); border-style: solid; }
+        .date-row { background: var(--bg-card); padding: 15px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border: 1px solid var(--border); }
+        .photos-scroller { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+        .photo-thumb-wrapper { flex-shrink: 0; position: relative; width: 110px; height: 110px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+        .photo-thumb-img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-edit-mask { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; opacity: 0; transition: opacity 0.2s; }
+        .photo-thumb-wrapper:hover .photo-edit-mask { opacity: 1; }
+        .mini-input { width: 90px; font-size: 10px; padding: 2px; border-radius: 4px; border: none; }
+        .mini-btn { background: #ff6b81; color: white; border: none; padding: 4px 8px; border-radius: 10px; font-size: 10px; cursor: pointer; }
+        .btn-add-photo { flex-shrink: 0; width: 110px; height: 110px; border-radius: 12px; border: 2px dashed var(--text-sub); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-sub); cursor: pointer; position: relative; background: rgba(0,0,0,0.02); }
+
+        /* --- 灯箱 --- */
+        .lightbox-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(20px); }
+        .lightbox-overlay.show { display: flex; animation: fade 0.3s; }
+        .lightbox-bg-image { position: absolute; top: -10%; left: -10%; width: 120%; height: 120%; background-size: cover; background-position: center; filter: blur(30px) brightness(0.6); z-index: -1; opacity: 0.5; }
+        .lightbox-img-container { position: relative; max-width: 100%; max-height: 80%; display: flex; justify-content: center; align-items: center; width: 100%; }
+        .lightbox-img { max-width: 95vw; max-height: 75vh; object-fit: contain; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+        .lb-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); color: white; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3002; }
+        .lb-prev { left: 20px; } .lb-next { right: 20px; }
+        .lb-close { position: absolute; top: 30px; right: 20px; width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,0.5); color: white; font-size: 1.8rem; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3005; }
+        .lb-info { position: absolute; bottom: 40px; text-align: center; color: white; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .lb-city { font-size: 1.4rem; font-weight: 700; margin-bottom: 5px; }
+        .lb-date { font-size: 0.9rem; opacity: 0.8; font-family: monospace; }
+
+        /* --- 底部 Tab --- */
+        .tab-bar { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: rgba(255,255,255,0.95); backdrop-filter: blur(20px); border-radius: 35px; padding: 12px 0; display: flex; justify-content: space-around; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.5); z-index: 900; }
+        [data-theme="dark"] .tab-bar { background: rgba(30,30,30,0.95); border-color: rgba(255,255,255,0.1); }
+        .tab-item { display: flex; flex-direction: column; align-items: center; color: var(--text-sub); font-size: 0.7rem; flex: 1; cursor: pointer; transition: 0.2s; }
+        .tab-icon { font-size: 1.4rem; margin-bottom: 2px; transition: transform 0.2s; }
+        .tab-item.active { color: var(--accent); }
+        .tab-item.active .tab-icon { transform: translateY(-2px); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+</div>
+
+<!-- 顶部 -->
+<div class="header-sticky">
+    <div class="nav-bar">
+        <div class="app-title">寰宇足迹 Stats Master 🌏</div>
+        <div onclick="toggleTheme()" style="cursor:pointer; font-size:1.2rem;">🌓</div>
+    </div>
+    
+    <!-- 可隐藏的控件区域 -->
+    <div id="headerControls" class="header-controls">
+        <!-- 模式切换 -->
+        <div class="mode-switch-container">
+            <div class="mode-switch">
+                <button class="mode-btn active" id="modeChina" onclick="setMode('china')">🇨🇳 中国</button>
+                <button class="mode-btn" id="modeGlobal" onclick="setMode('global')">🌏 世界</button>
+            </div>
+        </div>
+        <!-- A-Z -->
+        <div class="az-container" id="azContainer"></div>
+    </div>
+</div>
+
+<!-- 1. 探索页 (V25 布局) -->
+<div id="viewList" class="view-section active">
+    <div class="search-wrap">
+        <span>🔍</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="搜索目的地...">
+    </div>
+    <div id="listContent"></div>
+    
+    <div style="text-align:center; margin-top:40px; opacity:0.6; font-size:0.8rem; padding-bottom:20px;">
+        <span onclick="exportData()" style="cursor:pointer; margin:0 10px;">📤 备份</span>
+        <span onclick="importData()" style="cursor:pointer; margin:0 10px;">📥 恢复</span>
+        <span onclick="resetData()" style="cursor:pointer; margin:0 10px; color:var(--danger);">🗑️ 清空</span>
+    </div>
+</div>
+
+<!-- 2. 统计页 (Stats Master: 折叠组+条形进度) -->
+<div id="viewStats" class="view-section">
+    <!-- 人生总进度 -->
+    <div class="stats-dashboard">
+        <div class="big-stat-num" id="totalPercent">0%</div>
+        <div class="stat-label">人生总探索进度</div>
+        <div class="stat-label" id="totalCount" style="margin-top:5px; opacity:0.8;">0 / 0</div>
+    </div>
+
+    <!-- 模块1: 荣耀成就 -->
+    <div class="stat-group expanded" id="grpAchieve">
+        <div class="stat-group-header" onclick="toggleStatGroup('grpAchieve')">
+            <div class="stat-title-row">
+                <span class="stat-group-title">🏆 荣耀里程碑</span>
+                <span class="stat-chevron">▼</span>
+            </div>
+            <div class="stat-group-progress">
+                <div class="sg-track"><div class="sg-fill" id="barAchieve" style="background:var(--gold); width:0%"></div></div>
+                <div class="sg-text" id="txtAchieve">0/0</div>
+            </div>
+        </div>
+        <div class="stat-group-content">
+            <div class="badge-grid" id="allBadges"></div>
+        </div>
+    </div>
+
+    <!-- 模块2: 中国深度 -->
+    <div class="stat-group expanded" id="grpChina">
+        <div class="stat-group-header" onclick="toggleStatGroup('grpChina')">
+            <div class="stat-title-row">
+                <span class="stat-group-title">🇨🇳 中国深度</span>
+                <span class="stat-chevron">▼</span>
+            </div>
+            <div class="stat-group-progress">
+                <div class="sg-track"><div class="sg-fill" id="barChinaTotal" style="background:var(--china-color); width:0%"></div></div>
+                <div class="sg-text" id="txtChinaTotal">0%</div>
+            </div>
+        </div>
+        <div class="stat-group-content">
+            <div class="progress-list" id="listChina"></div>
+        </div>
+    </div>
+
+    <!-- 模块3: 环球探索 -->
+    <div class="stat-group expanded" id="grpGlobal">
+        <div class="stat-group-header" onclick="toggleStatGroup('grpGlobal')">
+            <div class="stat-title-row">
+                <span class="stat-group-title">🌏 环球探索</span>
+                <span class="stat-chevron">▼</span>
+            </div>
+            <div class="stat-group-progress">
+                <div class="sg-track"><div class="sg-fill" id="barGlobalTotal" style="background:var(--world-color); width:0%"></div></div>
+                <div class="sg-text" id="txtGlobalTotal">0%</div>
+            </div>
+        </div>
+        <div class="stat-group-content">
+            <div class="progress-list" id="listGlobal"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. 相册页 (时光轴) -->
+<div id="viewGallery" class="view-section">
+    <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:20px;">
+        <h2 style="margin:0;">回忆录 📸</h2>
+        <span style="font-size:0.8rem; opacity:0.6;" id="galleryTotal">0 组</span>
+    </div>
+    <div id="galleryContent" class="timeline-container"></div>
+</div>
+
+<!-- 底部 Tab -->
+<div class="tab-bar">
+    <div class="tab-item active" onclick="switchTab('list', this)">
+        <div class="tab-icon">🧭</div><div>探索</div>
+    </div>
+    <div class="tab-item" onclick="switchTab('gallery', this)">
+        <div class="tab-icon">🖼️</div><div>回忆</div>
+    </div>
+    <div class="tab-item" onclick="switchTab('stats', this)">
+        <div class="tab-icon">📊</div><div>统计</div>
+    </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal-overlay" id="detailModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title" id="modalTitle">标题</div>
+            <button class="btn-close" onclick="closeModal()">×</button>
+        </div>
+        <button class="btn-action" id="stampBtn" onclick="toggleCheck()">⚪ 未打卡</button>
+        <div class="date-row">
+            <span style="font-weight:600;">📆 打卡/照片日期</span>
+            <input type="date" id="dateInput" style="border:none; background:transparent; font-size:1rem; color:var(--text-main);" onchange="handleDate()">
+        </div>
+        <h4 style="margin:15px 0 10px 0;">照片墙</h4>
+        <div class="photos-scroller">
+            <div id="photoList" style="display:flex; gap:10px;"></div>
+            <div class="btn-add-photo">
+                <span style="font-size:1.5rem;">+</span><span style="font-size:0.7rem;">添加</span>
+                <input type="file" accept="image/*" multiple style="position:absolute; top:0; left:0; width:100%; height:100%; opacity:0;" onchange="handleBatchUpload(this)">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 灯箱 -->
+<div class="lightbox-overlay" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+    <div class="lightbox-bg-image" id="lbBg"></div>
+    <div class="lb-close" onclick="closeLightbox()">×</div>
+    <div class="lightbox-img-container"><img id="lbImage" class="lightbox-img"></div>
+    <div class="lb-btn lb-prev" onclick="changeSlide(-1)">❮</div>
+    <div class="lb-btn lb-next" onclick="changeSlide(1)">❯</div>
+    <div class="lb-info">
+        <div class="lb-counter" id="lbCounter">1 / 1</div>
+        <div class="lb-city" id="lbCity">City</div>
+        <div class="lb-date" id="lbDate">Date</div>
+    </div>
+</div>
+
+<script>
+    // ================= 数据库 =================
+    const DATA_CHINA = [
+        { region: "直辖市", items: ["北京市 (Beijing)", "上海市 (Shanghai)", "天津市 (Tianjin)", "重庆市 (Chongqing)"] },
+        { region: "特别行政区", items: ["香港 (Hong Kong)", "澳门 (Macau)"] },
+        { region: "江苏省", items: ["南京 (Nanjing)", "无锡 (Wuxi)", "徐州 (Xuzhou)", "常州 (Changzhou)", "苏州 (Suzhou)", "南通 (Nantong)", "连云港 (Lianyungang)", "淮安 (Huai'an)", "盐城 (Yancheng)", "扬州 (Yangzhou)", "镇江 (Zhenjiang)", "泰州 (Taizhou)", "宿迁 (Suqian)"] },
+        { region: "浙江省", items: ["杭州 (Hangzhou)", "宁波 (Ningbo)", "温州 (Wenzhou)", "嘉兴 (Jiaxing)", "湖州 (Huzhou)", "绍兴 (Shaoxing)", "金华 (Jinhua)", "衢州 (Quzhou)", "舟山 (Zhoushan)", "台州 (Taizhou)", "丽水 (Lishui)"] },
+        { region: "广东省", items: ["广州 (Guangzhou)", "韶关 (Shaoguan)", "深圳 (Shenzhen)", "珠海 (Zhuhai)", "汕头 (Shantou)", "佛山 (Foshan)", "江门 (Jiangmen)", "湛江 (Zhanjiang)", "茂名 (Maoming)", "肇庆 (Zhaoqing)", "惠州 (Huizhou)", "梅州 (Meizhou)", "汕尾 (Shanwei)", "河源 (Heyuan)", "阳江 (Yangjiang)", "清远 (Qingyuan)", "东莞 (Dongguan)", "中山 (Zhongshan)", "潮州 (Chaozhou)", "揭阳 (Jieyang)", "云浮 (Yunfu)"] },
+        { region: "四川省", items: ["成都 (Chengdu)", "自贡 (Zigong)", "攀枝花 (Panzhihua)", "泸州 (Luzhou)", "德阳 (Deyang)", "绵阳 (Mianyang)", "广元 (Guangyuan)", "遂宁 (Suining)", "内江 (Neijiang)", "乐山 (Leshan)", "南充 (Nanchong)", "眉山 (Meishan)", "宜宾 (Yibin)", "广安 (Guang'an)", "达州 (Dazhou)", "雅安 (Ya'an)", "巴中 (Bazhong)", "资阳 (Ziyang)", "阿坝 (Aba)", "甘孜 (Ganzi)", "凉山 (Liangshan)"] },
+        { region: "云南省", items: ["昆明 (Kunming)", "曲靖 (Qujing)", "玉溪 (Yuxi)", "保山 (Baoshan)", "昭通 (Zhaotong)", "丽江 (Lijiang)", "普洱 (Pu'er)", "临沧 (Lincang)", "楚雄 (Chuxiong)", "红河 (Honghe)", "文山 (Wenshan)", "西双版纳 (Xishuangbanna)", "大理 (Dali)", "德宏 (Dehong)", "怒江 (Nujiang)", "迪庆 (Diqing)"] },
+        { region: "福建省", items: ["福州 (Fuzhou)", "厦门 (Xiamen)", "莆田 (Putian)", "三明 (Sanming)", "泉州 (Quanzhou)", "漳州 (Zhangzhou)", "南平 (Nanping)", "龙岩 (Longyan)", "宁德 (Ningde)"] },
+        { region: "山东省", items: ["济南 (Jinan)", "青岛 (Qingdao)", "淄博 (Zibo)", "枣庄 (Zaozhuang)", "东营 (Dongying)", "烟台 (Yantai)", "潍坊 (Weifang)", "济宁 (Jining)", "泰安 (Tai'an)", "威海 (Weihai)", "日照 (Rizhao)", "临沂 (Linyi)", "德州 (Dezhou)", "聊城 (Liaocheng)", "滨州 (Binzhou)", "菏泽 (Heze)"] },
+        { region: "安徽省", items: ["合肥 (Hefei)", "芜湖 (Wuhu)", "蚌埠 (Bengbu)", "淮南 (Huainan)", "马鞍山 (Ma'anshan)", "淮北 (Huaibei)", "铜陵 (Tongling)", "安庆 (Anqing)", "黄山 (Huangshan)", "滁州 (Chuzhou)", "阜阳 (Fuyang)", "宿州 (Suzhou)", "六安 (Lu'an)", "亳州 (Bozhou)", "池州 (Chizhou)", "宣城 (Xuancheng)"] },
+        { region: "湖北省", items: ["武汉 (Wuhan)", "黄石 (Huangshi)", "十堰 (Shiyan)", "宜昌 (Yichang)", "襄阳 (Xiangyang)", "鄂州 (Ezhou)", "荆门 (Jingmen)", "孝感 (Xiaogan)", "荆州 (Jingzhou)", "黄冈 (Huanggang)", "咸宁 (Xianning)", "随州 (Suizhou)", "恩施 (Enshi)", "仙桃 (Xiantao)", "潜江 (Qianjiang)", "天门 (Tianmen)", "神农架 (Shennongjia)"] },
+        { region: "湖南省", items: ["长沙 (Changsha)", "株洲 (Zhuzhou)", "湘潭 (Xiangtan)", "衡阳 (Hengyang)", "邵阳 (Shaoyang)", "岳阳 (Yueyang)", "常德 (Changde)", "张家界 (Zhangjiajie)", "益阳 (Yiyang)", "郴州 (Chenzhou)", "永州 (Yongzhou)", "怀化 (Huaihua)", "娄底 (Loudi)", "湘西 (Xiangxi)"] },
+        { region: "河南省", items: ["郑州 (Zhengzhou)", "开封 (Kaifeng)", "洛阳 (Luoyang)", "平顶山 (Pingdingshan)", "安阳 (Anyang)", "鹤壁 (Hebi)", "新乡 (Xinxiang)", "焦作 (Jiaozuo)", "濮阳 (Puyang)", "许昌 (Xuchang)", "漯河 (Luohe)", "三门峡 (Sanmenxia)", "南阳 (Nanyang)", "商丘 (Shangqiu)", "信阳 (Xinyang)", "周口 (Zhoukou)", "驻马店 (Zhumadian)", "济源 (Jiyuan)"] },
+        { region: "河北省", items: ["石家庄 (Shijiazhuang)", "唐山 (Tangshan)", "秦皇岛 (Qinhuangdao)", "邯郸 (Handan)", "邢台 (Xingtai)", "保定 (Baoding)", "张家口 (Zhangjiakou)", "承德 (Chengde)", "沧州 (Cangzhou)", "廊坊 (Langfang)", "衡水 (Hengshui)"] },
+        { region: "山西省", items: ["太原 (Taiyuan)", "大同 (Datong)", "阳泉 (Yangquan)", "长治 (Changzhi)", "晋城 (Jincheng)", "朔州 (Shuozhou)", "晋中 (Jinzhong)", "运城 (Yuncheng)", "忻州 (Xinzhou)", "临汾 (Linfen)", "吕梁 (Lvliang)"] },
+        { region: "江西省", items: ["南昌 (Nanchang)", "景德镇 (Jingdezhen)", "萍乡 (Pingxiang)", "九江 (Jiujiang)", "新余 (Xinyu)", "鹰潭 (Yingtan)", "赣州 (Ganzhou)", "吉安 (Ji'an)", "宜春 (Yichun)", "抚州 (Fuzhou)", "上饶 (Shangrao)"] },
+        { region: "陕西省", items: ["西安 (Xi'an)", "铜川 (Tongchuan)", "宝鸡 (Baoji)", "咸阳 (Xianyang)", "渭南 (Weinan)", "延安 (Yan'an)", "汉中 (Hanzhong)", "榆林 (Yulin)", "安康 (Ankang)", "商洛 (Shangluo)"] },
+        { region: "辽宁省", items: ["沈阳 (Shenyang)", "大连 (Dalian)", "鞍山 (Anshan)", "抚顺 (Fushun)", "本溪 (Benxi)", "丹东 (Dandong)", "锦州 (Jinzhou)", "营口 (Yingkou)", "阜新 (Fuxin)", "辽阳 (Liaoyang)", "盘锦 (Panjin)", "铁岭 (Tieling)", "朝阳 (Chaoyang)", "葫芦岛 (Huludao)"] },
+        { region: "吉林省", items: ["长春 (Changchun)", "吉林 (Jilin)", "四平 (Siping)", "辽源 (Liaoyuan)", "通化 (Tonghua)", "白山 (Baishan)", "松原 (Songyuan)", "白城 (Baicheng)", "延边 (Yanbian)"] },
+        { region: "黑龙江省", items: ["哈尔滨 (Harbin)", "齐齐哈尔 (Qiqihar)", "鸡西 (Jixi)", "鹤岗 (Hegang)", "双鸭山 (Shuangyashan)", "大庆 (Daqing)", "伊春 (Yichun)", "佳木斯 (Jiamusi)", "七台河 (Qitaihe)", "牡丹江 (Mudanjiang)", "黑河 (Heihe)", "绥化 (Suihua)", "大兴安岭 (Daxinganling)"] },
+        { region: "广西", items: ["南宁 (Nanning)", "柳州 (Liuzhou)", "桂林 (Guilin)", "梧州 (Wuzhou)", "北海 (Beihai)", "防城港 (Fangchenggang)", "钦州 (Qinzhou)", "贵港 (Guigang)", "玉林 (Yulin)", "百色 (Baise)", "贺州 (Hezhou)", "河池 (Hechi)", "来宾 (Laibin)", "崇左 (Chongzuo)"] },
+        { region: "内蒙古", items: ["呼和浩特 (Hohhot)", "包头 (Baotou)", "乌海 (Wuhai)", "赤峰 (Chifeng)", "通辽 (Tongliao)", "鄂尔多斯 (Ordos)", "呼伦贝尔 (Hulunbuir)", "巴彦淖尔 (Bayannur)", "乌兰察布 (Ulanqab)", "兴安盟 (Hinggan)", "锡林郭勒 (Xilingol)", "阿拉善 (Alxa)"] },
+        { region: "贵州省", items: ["贵阳 (Guiyang)", "六盘水 (Liupanshui)", "遵义 (Zunyi)", "安顺 (Anshun)", "毕节 (Bijie)", "铜仁 (Tongren)", "黔西南 (Qianxinan)", "黔东南 (Qiandongnan)", "黔南 (Qiannan)"] },
+        { region: "甘肃省", items: ["兰州 (Lanzhou)", "嘉峪关 (Jiayuguan)", "金昌 (Jinchang)", "白银 (Baiyin)", "天水 (Tianshui)", "武威 (Wuwei)", "张掖 (Zhangye)", "平凉 (Pingliang)", "酒泉 (Jiuquan)", "庆阳 (Qingyang)", "定西 (Dingxi)", "陇南 (Longnan)", "临夏 (Linxia)", "甘南 (Gannan)"] },
+        { region: "海南省", items: ["海口 (Haikou)", "三亚 (Sanya)", "三沙 (Sansha)", "儋州 (Danzhou)", "五指山 (Wuzhishan)", "琼海 (Qionghai)", "文昌 (Wenchang)", "万宁 (Wanning)", "东方 (Dongfang)"] },
+        { region: "宁夏", items: ["银川 (Yinchuan)", "石嘴山 (Shizuishan)", "吴忠 (Wuzhong)", "固原 (Guyuan)", "中卫 (Zhongwei)"] },
+        { region: "青海省", items: ["西宁 (Xining)", "海东 (Haidong)", "海北 (Haibei)", "黄南 (Huangnan)", "海南 (Hainan)", "果洛 (Guoluo)", "玉树 (Yushu)", "海西 (Haixi)"] },
+        { region: "西藏", items: ["拉萨 (Lhasa)", "日喀则 (Shigatse)", "昌都 (Chamdo)", "林芝 (Nyingchi)", "山南 (Shannan)", "那曲 (Nagqu)", "阿里 (Ngari)"] },
+        { region: "新疆", items: ["乌鲁木齐 (Urumqi)", "克拉玛依 (Karamay)", "吐鲁番 (Turpan)", "哈密 (Hami)", "昌吉 (Changji)", "博尔塔拉 (Bortala)", "巴音郭楞 (Bayingolin)", "阿克苏 (Aksu)", "克孜勒苏 (Kizilsu)", "喀什 (Kashgar)", "和田 (Hotan)", "伊犁 (Ili)", "塔城 (Tacheng)", "阿勒泰 (Altay)"] },
+        { region: "台湾省", items: ["台北 (Taipei)", "高雄 (Kaohsiung)", "新北 (New Taipei)", "台中 (Taichung)", "台南 (Tainan)", "桃园 (Taoyuan)", "基隆 (Keelung)", "新竹 (Hsinchu)", "嘉义 (Chiayi)", "花莲 (Hualien)", "台东 (Taitung)"] }
+    ];
+
+    const DATA_GLOBAL = [
+        { region: "🌏 亚洲 (Asia)", items: ["中国 (China)", "日本 (Japan)", "韩国 (South Korea)", "朝鲜 (North Korea)", "蒙古 (Mongolia)", "泰国 (Thailand)", "越南 (Vietnam)", "新加坡 (Singapore)", "马来西亚 (Malaysia)", "印度尼西亚 (Indonesia)", "菲律宾 (Philippines)", "老挝 (Laos)", "柬埔寨 (Cambodia)", "缅甸 (Myanmar)", "文莱 (Brunei)", "东帝汶 (Timor-Leste)", "印度 (India)", "尼泊尔 (Nepal)", "不丹 (Bhutan)", "斯里兰卡 (Sri Lanka)", "马尔代夫 (Maldives)", "孟加拉国 (Bangladesh)", "巴基斯坦 (Pakistan)", "阿富汗 (Afghanistan)", "哈萨克斯坦 (Kazakhstan)", "吉尔吉斯斯坦 (Kyrgyzstan)", "塔吉克斯坦 (Tajikistan)", "土库曼斯坦 (Turkmenistan)", "乌兹别克斯坦 (Uzbekistan)", "伊朗 (Iran)", "伊拉克 (Iraq)", "叙利亚 (Syria)", "黎巴嫩 (Lebanon)", "以色列 (Israel)", "巴勒斯坦 (Palestine)", "约旦 (Jordan)", "沙特阿拉伯 (Saudi Arabia)", "阿联酋 (UAE)", "阿曼 (Oman)", "也门 (Yemen)", "卡塔尔 (Qatar)", "巴林 (Bahrain)", "科威特 (Kuwait)", "格鲁吉亚 (Georgia)", "亚美尼亚 (Armenia)", "阿塞拜疆 (Azerbaijan)", "土耳其 (Turkey)", "俄罗斯 (Russia)", "埃及 (Egypt)", "香港 (Hong Kong)", "澳门 (Macau)", "台湾 (Taiwan)"] },
+        { region: "🏰 欧洲 (Europe)", items: ["英国 (United Kingdom)", "爱尔兰 (Ireland)", "法国 (France)", "摩纳哥 (Monaco)", "荷兰 (Netherlands)", "比利时 (Belgium)", "卢森堡 (Luxembourg)", "德国 (Germany)", "瑞士 (Switzerland)", "列支敦士登 (Liechtenstein)", "奥地利 (Austria)", "意大利 (Italy)", "梵蒂冈 (Vatican City)", "圣马力诺 (San Marino)", "马耳他 (Malta)", "西班牙 (Spain)", "葡萄牙 (Portugal)", "安道尔 (Andorra)", "希腊 (Greece)", "塞浦路斯 (Cyprus)", "土耳其 (Turkey)", "丹麦 (Denmark)", "瑞典 (Sweden)", "挪威 (Norway)", "芬兰 (Finland)", "冰岛 (Iceland)", "俄罗斯 (Russia)", "乌克兰 (Ukraine)", "白俄罗斯 (Belarus)", "波兰 (Poland)", "捷克 (Czech Republic)", "斯洛伐克 (Slovakia)", "匈牙利 (Hungary)", "罗马尼亚 (Romania)", "摩尔多瓦 (Moldova)", "保加利亚 (Bulgaria)", "塞尔维亚 (Serbia)", "克罗地亚 (Croatia)", "斯洛文尼亚 (Slovenia)", "波黑 (Bosnia & Herzegovina)", "黑山 (Montenegro)", "北马其顿 (North Macedonia)", "阿尔巴尼亚 (Albania)", "科索沃 (Kosovo)", "爱沙尼亚 (Estonia)", "拉脱维亚 (Latvia)", "立陶宛 (Lithuania)", "哈萨克斯坦 (Kazakhstan)", "格鲁吉亚 (Georgia)", "阿塞拜疆 (Azerbaijan)"] },
+        { region: "🦁 非洲 (Africa)", items: ["埃及 (Egypt)", "利比亚 (Libya)", "突尼斯 (Tunisia)", "阿尔及利亚 (Algeria)", "摩洛哥 (Morocco)", "苏丹 (Sudan)", "南苏丹 (South Sudan)", "埃塞俄比亚 (Ethiopia)", "厄立特里亚 (Eritrea)", "吉布提 (Djibouti)", "索马里 (Somalia)", "肯尼亚 (Kenya)", "坦桑尼亚 (Tanzania)", "乌干达 (Uganda)", "卢旺达 (Rwanda)", "布隆迪 (Burundi)", "塞舌尔 (Seychelles)", "毛里求斯 (Mauritius)", "马达加斯加 (Madagascar)", "南非 (South Africa)", "莱索托 (Lesotho)", "斯威士兰 (Eswatini)", "纳米比亚 (Namibia)", "博茨瓦纳 (Botswana)", "津巴布韦 (Zimbabwe)", "赞比亚 (Zambia)", "莫桑比克 (Mozambique)", "马拉维 (Malawi)", "安哥拉 (Angola)", "尼日利亚 (Nigeria)", "加纳 (Ghana)", "科特迪瓦 (Ivory Coast)", "塞内加尔 (Senegal)", "马里 (Mali)", "喀麦隆 (Cameroon)", "刚果金 (DR Congo)", "刚果布 (Congo Republic)", "加蓬 (Gabon)", "赤道几内亚 (Equatorial Guinea)", "圣多美和普林西比 (Sao Tome & Principe)", "贝宁 (Benin)", "多哥 (Togo)", "布基纳法索 (Burkina Faso)", "尼日尔 (Niger)", "乍得 (Chad)", "中非 (Central African Republic)", "几内亚 (Guinea)", "塞拉利昂 (Sierra Leone)", "利比里亚 (Liberia)", "几内亚比绍 (Guinea-Bissau)", "冈比亚 (Gambia)", "毛里塔尼亚 (Mauritania)", "佛得角 (Cape Verde)", "科摩罗 (Comoros)"] },
+        { region: "🗽 北美洲 (North America)", items: ["美国 (United States)", "加拿大 (Canada)", "墨西哥 (Mexico)", "古巴 (Cuba)", "牙买加 (Jamaica)", "巴哈马 (Bahamas)", "多米尼加 (Dominican Republic)", "海地 (Haiti)", "哥斯达黎加 (Costa Rica)", "巴拿马 (Panama)", "危地马拉 (Guatemala)", "伯利兹 (Belize)", "洪都拉斯 (Honduras)", "萨尔瓦多 (El Salvador)", "尼加拉瓜 (Nicaragua)", "安提瓜和巴布达 (Antigua & Barbuda)", "圣基茨和尼维斯 (St. Kitts & Nevis)", "多米尼克 (Dominica)", "圣卢西亚 (St. Lucia)", "圣文森特和格林纳丁斯 (St. Vincent)", "格林纳达 (Grenada)", "巴巴多斯 (Barbados)", "特立尼达和多巴哥 (Trinidad & Tobago)", "波多黎各 (Puerto Rico)", "百慕大 (Bermuda)"] },
+        { region: "💃 南美洲 (South America)", items: ["巴西 (Brazil)", "阿根廷 (Argentina)", "智利 (Chile)", "秘鲁 (Peru)", "哥伦比亚 (Colombia)", "玻利维亚 (Bolivia)", "委内瑞拉 (Venezuela)", "厄瓜多尔 (Ecuador)", "乌拉圭 (Uruguay)", "巴拉圭 (Paraguay)", "苏里南 (Suriname)", "圭亚那 (Guyana)"] },
+        { region: "🏝️ 大洋洲 (Oceania)", items: ["澳大利亚 (Australia)", "新西兰 (New Zealand)", "斐济 (Fiji)", "帕劳 (Palau)", "巴布亚新几内亚 (Papua New Guinea)", "所罗门群岛 (Solomon Islands)", "瓦努阿图 (Vanuatu)", "萨摩亚 (Samoa)", "汤加 (Tonga)", "图瓦卢 (Tuvalu)", "基里巴斯 (Kiribati)", "马绍尔群岛 (Marshall Islands)", "密克罗尼西亚联邦 (Micronesia)", "瑙鲁 (Nauru)", "库克群岛 (Cook Islands)", "纽埃 (Niue)"] },
+        { region: "🐧 极地 (Polar)", items: ["南极洲 (Antarctica)"] }
+    ];
+
+    const ACH_CHINA = [
+        { id: 'c_novice', name: '初次启程', desc: '点亮1个中国城市', icon: '🌱', check: (d)=>cnt(d)>=1 },
+        { id: 'c_explorer', name: '华夏探索', desc: '点亮10个城市', icon: '🏮', check: (d)=>cnt(d)>=10 },
+        { id: 'c_master', name: '漫游大师', desc: '点亮50个城市', icon: '👑', check: (d)=>cnt(d)>=50 },
+        { id: 'c_beijing', name: '首都之心', desc: '打卡北京', icon: '🇨🇳', check: (d)=>chk(d,'北京') },
+        { id: 'c_shanghai', name: '魔都漫步', desc: '打卡上海', icon: '🌆', check: (d)=>chk(d,'上海') },
+        { id: 'c_jiangnan', name: '六朝金粉', desc: '打卡南京', icon: '🍁', check: (d)=>chk(d,'南京') },
+        { id: 'c_xian', name: '大唐盛世', desc: '打卡西安', icon: '🏯', check: (d)=>chk(d,'西安') },
+        { id: 'c_hot', name: '热辣滚烫', desc: '成都+重庆+长沙', icon: '🌶️', check: (d)=>['成都','重庆','长沙'].every(k=>chk(d,k)) },
+        { id: 'c_jiangzhe', name: '包邮区霸主', desc: '江浙沪点亮5城', icon: '📦', check: (d)=>cntReg(d, DATA_CHINA[2])>=5 },
+        { id: 'c_gba', name: '大湾区', desc: '广深港澳全勤', icon: '🌉', check: (d)=>['广州','深圳','香港','澳门'].every(k=>chk(d,k)) },
+        { id: 'c_silk', name: '丝路行者', desc: '西安+兰州+酒泉+乌鲁木齐', icon: '🐫', check: (d)=>['西安','兰州','酒泉','乌鲁木齐'].every(k=>chk(d,k)) },
+        { id: 'c_lhasa', name: '世界屋脊', desc: '打卡拉萨', icon: '🏔️', check: (d)=>chk(d,'拉萨') },
+        { id: 'c_photo', name: '光影猎手', desc: '拍摄50张照片', icon: '📸', check: (d)=>ph(d)>=50 }
+    ];
+
+    const ACH_GLOBAL = [
+        { id: 'g_novice', name: '迈出第一步', desc: '点亮1个国家', icon: '✈️', check: (d)=>cnt(d)>=1 },
+        { id: 'g_traveler', name: '环球旅行家', desc: '点亮10个国家', icon: '🌍', check: (d)=>cnt(d)>=10 },
+        { id: 'g_veteran', name: '世界公民', desc: '点亮30个国家', icon: '🗺️', check: (d)=>cnt(d)>=30 },
+        { id: 'g_asia', name: '亚洲通', desc: '打卡5个亚洲地', icon: '🍜', check: (d)=>cntReg(d, DATA_GLOBAL[0])>=5 },
+        { id: 'g_euro', name: '欧洲漫游', desc: '打卡5个欧洲地', icon: '🏰', check: (d)=>cntReg(d, DATA_GLOBAL[1])>=5 },
+        { id: 'g_sea', name: '东南亚背包客', desc: '泰+越+马+新', icon: '🥥', check: (d)=>['Thailand','Vietnam','Malaysia','Singapore'].every(k=>chkEn(d,k)) },
+        { id: 'g_uk', name: '英伦风情', desc: '打卡英国', icon: '🇬🇧', check: (d)=>chkEn(d,'United Kingdom') },
+        { id: 'g_us_ca', name: '北美双雄', desc: '美国+加拿大', icon: '🗽', check: (d)=>['United States','Canada'].every(k=>chkEn(d,k)) },
+        { id: 'g_polar', name: '极地探险', desc: '打卡南极洲', icon: '🐧', check: (d)=>chk(d,'南极') }
+    ];
+
+    // 辅助
+    function cnt(d) { return Object.values(d).filter(i=>i.checked).length; }
+    function ph(d) { return Object.values(d).reduce((a,c)=>a+(c.photos?c.photos.length:0),0); }
+    function chk(d,k) { return Object.keys(d).some(key=>key.includes(k)&&d[key].checked); }
+    function chkEn(d,k) { return Object.keys(d).some(key=>key.toLowerCase().includes(k.toLowerCase())&&d[key].checked); }
+    function cntReg(d, grp) { return grp.items.filter(i=>d[i]?.checked).length; }
+
+    // --- 状态变量 ---
+    let currentExploreMode = 'china'; 
+    let userData = { china: {}, global: {} };
+    const STORAGE_KEY = 'universal_footprints_v26_stable';
+    let curItem = null;
+    let galleryPhotos = [];
+    let lbIndex = 0;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadData(); initUI();
+        document.getElementById('searchInput').addEventListener('input', (e)=>filterList(e.target.value));
+        document.addEventListener('keydown', (e) => {
+            if(document.getElementById('lightbox').style.display === 'flex') {
+                if(e.key==='ArrowLeft') changeSlide(-1);
+                if(e.key==='ArrowRight') changeSlide(1);
+                if(e.key==='Escape') closeLightbox();
+            }
+        });
+    });
+    
+    // --- 核心修复：事件委托 ---
+    // 监听探索页面的点击事件，处理动态生成的卡片点击
+    document.getElementById('listContent').addEventListener('click', (e) => {
+        const card = e.target.closest('.dest-card');
+        if(card) {
+            // 获取 data-name，避免 onclick 内联代码被单引号截断
+            openModal(card.dataset.name, currentExploreMode);
+        }
+    });
+
+    // --- Tab切换逻辑 (修复：导航栏显隐) ---
+    function switchTab(id, el) {
+        document.querySelectorAll('.view-section').forEach(e => e.classList.remove('active'));
+        document.getElementById('view' + id.charAt(0).toUpperCase() + id.slice(1)).classList.add('active');
+        
+        document.querySelectorAll('.tab-item').forEach(e => e.classList.remove('active'));
+        el.classList.add('active');
+        
+        const ctrls = document.getElementById('headerControls');
+        if (id === 'list') {
+            ctrls.classList.remove('hidden');
+        } else {
+            ctrls.classList.add('hidden');
+        }
+        
+        if (id === 'gallery') renderGallery();
+        window.scrollTo(0,0);
+    }
+
+    // --- 模式切换 ---
+    function setMode(m) {
+        currentExploreMode = m;
+        document.getElementById('modeChina').className = `mode-btn ${m==='china'?'active':''}`;
+        document.getElementById('modeGlobal').className = `mode-btn ${m==='global'?'active':''}`;
+        renderAZ();
+        renderList();
+    }
+
+    function toggleStatGroup(id) {
+        document.getElementById(id).classList.toggle('expanded');
+    }
+
+    function initUI() {
+        renderAZ(); renderList(); updateStats(); renderGallery();
+        setMode(currentExploreMode);
+    }
+
+    function getCurrentRaw() { return currentExploreMode==='china' ? DATA_CHINA : DATA_GLOBAL; }
+    function getCurrentData() { return userData[currentExploreMode]; }
+
+    // --- 数据IO ---
+    function loadData() {
+        try {
+            const s = localStorage.getItem(STORAGE_KEY);
+            if(s) {
+                let parsed = JSON.parse(s);
+                if(!parsed.china) parsed = { china: {}, global: {} }; 
+                userData = parsed;
+            }
+        } catch(e) { userData = { china: {}, global: {} }; }
+    }
+    function saveData() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(userData)); } 
+        catch(e) { alert("存储空间已满"); }
+        updateStats(); renderGallery();
+    }
+
+    // --- 列表 ---
+    function renderList() {
+        const c = document.getElementById('listContent'); c.innerHTML = '';
+        const raw = getCurrentRaw();
+        const db = getCurrentData();
+
+        raw.forEach((grp, idx) => {
+            const sec = document.createElement('div'); sec.className = 'region-group';
+            let html = '';
+            let checkedCount = 0;
+
+            grp.items.forEach(name => {
+                const d = db[name] || {};
+                if(d.checked) checkedCount++;
+                const hasP = d.photos && d.photos.length>0;
+                const parts = name.match(/^(.*?)\s\((.*?)\)$/);
+                const cn = parts ? parts[1] : name;
+                const en = parts ? parts[2] : '';
+
+                // 注意：移除了 onclick，使用 dataset
+                html += `<div class="dest-card ${d.checked?'checked':''} ${hasP?'has-photo':''}" 
+                         data-name="${name}">
+                         <div class="dest-cn">${cn}</div>
+                         <div class="dest-en">${en}</div>
+                         </div>`;
+            });
+
+            const progressPct = Math.round((checkedCount / grp.items.length) * 100);
+
+            sec.innerHTML = `
+                <div class="region-header" onclick="toggleGroup(this)">
+                    <div class="region-title">${grp.region.split(' (')[0]}</div>
+                    <div class="region-stats">
+                        <span>${checkedCount}/${grp.items.length}</span>
+                        <span class="region-chevron">▼</span>
+                    </div>
+                    <div class="region-progress-track">
+                        <div class="region-progress-bar" style="width:${progressPct}%; background:var(--accent)"></div>
+                    </div>
+                </div>
+                <div class="region-content">
+                    <div class="dest-grid">${html}</div>
+                </div>
+            `;
+            c.appendChild(sec);
+        });
+    }
+
+    function toggleGroup(header) { header.parentElement.classList.toggle('collapsed'); }
+
+    function filterList(k) {
+        k = k.toLowerCase();
+        if(k) document.querySelectorAll('.region-group').forEach(g => g.classList.remove('collapsed'));
+        document.querySelectorAll('.dest-card').forEach(el => {
+            const n = el.dataset.name;
+            let m = false;
+            if(!k) m = true;
+            else if(k.length===1 && /[a-z]/.test(k)) m = getFirstChar(n) === k.toUpperCase();
+            else m = n.toLowerCase().includes(k);
+            el.style.display = m ? 'flex':'none';
+        });
+        document.querySelectorAll('.region-group').forEach(g=>{
+            const hasVisible = g.querySelectorAll('.dest-card[style="display: flex;"]').length > 0;
+            g.style.display = hasVisible ? 'block':'none';
+        });
+    }
+    
+    function renderAZ() {
+        const chars = ['ALL', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
+        document.getElementById('azContainer').innerHTML = chars.map(c => `<div class="az-item ${c==='ALL'?'active':''}" onclick="handleAZ('${c}',this)">${c}</div>`).join('');
+    }
+    function handleAZ(c,el) {
+        document.querySelectorAll('.az-item').forEach(e=>e.classList.remove('active'));
+        el.classList.add('active');
+        filterList(c==='ALL'?'':c);
+    }
+    function getFirstChar(s) { const m=s.match(/\(([A-Za-z])/); return m?m[1].toUpperCase():s[0].toUpperCase(); }
+
+    // --- 详情与同步 ---
+    function openModal(name, source) {
+        curItem = { name: name, source: source };
+        const d = userData[source][name] || {};
+        const parts = name.match(/^(.*?)\s\((.*?)\)$/);
+        document.getElementById('modalTitle').innerText = parts ? parts[1] : name;
+        document.getElementById('detailModal').classList.add('show');
+        updateCheckBtn(d.checked);
+        document.getElementById('dateInput').value = d.date || new Date().toISOString().split('T')[0];
+        renderPhotoRow();
+    }
+    function closeModal() { document.getElementById('detailModal').classList.remove('show'); }
+    
+    function toggleCheck() {
+        const db = userData[curItem.source];
+        if(!db[curItem.name]) db[curItem.name] = { checked:false, photos:[] };
+        db[curItem.name].checked = !db[curItem.name].checked;
+        if(db[curItem.name].checked && !db[curItem.name].date) db[curItem.name].date = new Date().toISOString().split('T')[0];
+        
+        saveData(); updateCheckBtn(db[curItem.name].checked);
+        updateCardUI(curItem.name);
+    }
+    
+    function handleDate() {
+        const db = userData[curItem.source];
+        if(!db[curItem.name]) db[curItem.name] = { checked:false, photos:[] };
+        db[curItem.name].date = document.getElementById('dateInput').value;
+        if(db[curItem.name].date) db[curItem.name].checked = true;
+        
+        saveData(); updateCheckBtn(db[curItem.name].checked);
+        updateCardUI(curItem.name);
+    }
+
+    function updateCardUI(name) {
+        if(currentExploreMode === curItem.source) {
+            const db = userData[curItem.source];
+            const isChecked = db[name]?.checked;
+            const hasPhoto = db[name]?.photos?.length > 0;
+            const cards = document.getElementById('listContent').querySelectorAll('.dest-card');
+            cards.forEach(card => {
+                if (card.dataset.name === name) {
+                    if(isChecked) card.classList.add('checked'); else card.classList.remove('checked');
+                    if(hasPhoto) card.classList.add('has-photo'); else card.classList.remove('has-photo');
+                }
+            });
+        }
+    }
+
+    function updateCheckBtn(c) {
+        const b = document.getElementById('stampBtn');
+        if(c) { b.classList.add('active'); b.innerHTML = '✅ 已打卡'; }
+        else { b.classList.remove('active'); b.innerHTML = '⚪ 未打卡'; }
+    }
+
+    function renderPhotoRow() {
+        const list = document.getElementById('photoList'); list.innerHTML='';
+        const photos = userData[curItem.source][curItem.name]?.photos || [];
+        photos.forEach((p,i)=>{
+            const div = document.createElement('div'); div.className='photo-thumb-wrapper';
+            div.innerHTML = `<img src="${p.src}" class="photo-thumb-img"><div class="photo-edit-mask">
+                <input type="date" class="mini-input" value="${p.date}" onchange="updPhotoDate(${i},this.value)">
+                <button class="mini-btn" onclick="delPhoto(${i})">删除</button></div>`;
+            list.appendChild(div);
+        });
+    }
+    async function handleBatchUpload(inp) {
+        if(!inp.files.length) return;
+        const db = userData[curItem.source];
+        if(!db[curItem.name]) db[curItem.name] = { checked:true, photos:[] };
+        const date = document.getElementById('dateInput').value || new Date().toISOString().split('T')[0];
+        for(let i=0; i<inp.files.length; i++) {
+            try {
+                const b64 = await processImg(inp.files[i]);
+                db[curItem.name].photos.push({ src:b64, date:date });
+            } catch(e){}
+        }
+        db[curItem.name].checked = true; db[curItem.name].date = date;
+        saveData(); renderPhotoRow(); updateCheckBtn(true); 
+        updateCardUI(curItem.name);
+        inp.value = '';
+    }
+    function processImg(f) {
+        return new Promise((res,rej)=>{
+            const r = new FileReader();
+            r.onload=e=>{
+                const img = new Image(); img.src=e.target.result;
+                img.onload=()=>{
+                    const c=document.createElement('canvas'); const ctx=c.getContext('2d');
+                    let w=img.width, h=img.height, max=800;
+                    if(w>h){if(w>max){h*=max/w;w=max}}else{if(h>max){w*=max/h;h=max}}
+                    c.width=w;c.height=h; ctx.drawImage(img,0,0,w,h);
+                    res(c.toDataURL('image/jpeg',0.7));
+                }
+            };
+            r.readAsDataURL(f);
+        });
+    }
+    function updPhotoDate(i,d) { userData[curItem.source][curItem.name].photos[i].date=d; saveData(); }
+    function delPhoto(i) { 
+        if(confirm('删除?')){ 
+            userData[curItem.source][curItem.name].photos.splice(i,1); 
+            saveData(); renderPhotoRow(); updateCardUI(curItem.name);
+        } 
+    }
+
+    // --- 统计 (Stats Master) ---
+    function updateStats() {
+        let totalC=0, totalItems=0;
+        
+        // China Stats
+        let c_checked = 0, c_total = 0;
+        let chinaHtml = '';
+        DATA_CHINA.forEach(grp => {
+            let c = 0;
+            grp.items.forEach(i => { if(userData.china[i]?.checked) c++; });
+            c_checked += c; c_total += grp.items.length;
+            const pct = Math.round((c/grp.items.length)*100);
+            chinaHtml += `<div class="progress-item"><div class="pi-header"><span>${grp.region.split(' (')[0]}</span><span>${pct}%</span></div><div class="pi-track"><div class="pi-fill" style="width:${pct}%; background:var(--china-color)"></div></div></div>`;
+            // Update List Header
+            if(currentExploreMode==='china') {
+                const el = document.getElementById(`cnt-${grp.region}`); if(el) el.innerText=`${c}/${grp.items.length}`;
+            }
+        });
+        document.getElementById('listChina').innerHTML = chinaHtml;
+        document.getElementById('barChinaTotal').style.width = Math.round((c_checked/c_total)*100)+'%';
+        document.getElementById('txtChinaTotal').innerText = Math.round((c_checked/c_total)*100)+'%';
+
+        // Global Stats
+        let g_checked = 0, g_total = 0;
+        let globalHtml = '';
+        DATA_GLOBAL.forEach(grp => {
+            let c = 0;
+            grp.items.forEach(i => { if(userData.global[i]?.checked) c++; });
+            g_checked += c; g_total += grp.items.length;
+            const pct = Math.round((c/grp.items.length)*100);
+            globalHtml += `<div class="progress-item"><div class="pi-header"><span>${grp.region.split(' (')[0]}</span><span>${pct}%</span></div><div class="pi-track"><div class="pi-fill" style="width:${pct}%; background:var(--world-color)"></div></div></div>`;
+            // Update List Header
+            if(currentExploreMode==='global') {
+                const el = document.getElementById(`cnt-${grp.region}`); if(el) el.innerText=`${c}/${grp.items.length}`;
+            }
+        });
+        document.getElementById('listGlobal').innerHTML = globalHtml;
+        document.getElementById('barGlobalTotal').style.width = Math.round((g_checked/g_total)*100)+'%';
+        document.getElementById('txtGlobalTotal').innerText = Math.round((g_checked/g_total)*100)+'%';
+
+        // Total Display
+        totalC = c_checked + g_checked;
+        totalItems = c_total + g_total;
+        document.getElementById('totalPercent').innerText = Math.round((totalC/totalItems)*100)+'%';
+        document.getElementById('totalCount').innerText = `${totalC} / ${totalItems}`;
+
+        // Achievements
+        let unlHtml='', locHtml='', count=0;
+        const gen = (arr, db) => {
+            arr.forEach(a => {
+                const ok = a.check(db);
+                const h = `<div class="badge-card ${ok?'unlocked':'locked'}"><span class="badge-icon">${a.icon}</span><div class="badge-name">${a.name}</div><div class="badge-desc">${a.desc}</div></div>`;
+                if(ok) { unlHtml+=h; count++; } else locHtml+=h;
+            });
+        }
+        gen(ACH_CHINA, userData.china);
+        gen(ACH_GLOBAL, userData.global);
+        document.getElementById('allBadges').innerHTML = unlHtml + locHtml;
+        document.getElementById('txtAchieve').innerText = `${count}/${ACH_CHINA.length+ACH_GLOBAL.length}`;
+        document.getElementById('barAchieve').style.width = Math.round((count/(ACH_CHINA.length+ACH_GLOBAL.length))*100)+'%';
+    }
+
+    // --- 相册 ---
+    function renderGallery() {
+        const box = document.getElementById('galleryContent');
+        galleryPhotos = [];
+        const groups = {};
+        
+        const merge = (db, src) => {
+            Object.keys(db).forEach(k => {
+                const d = db[k];
+                if(d.photos && d.photos.length) {
+                    d.photos.forEach(p => {
+                        const key = `${src}_${k}_${p.date}`;
+                        const parts = k.match(/^(.*?)\s\((.*?)\)$/);
+                        const disp = parts ? parts[1] : k;
+                        if(!groups[key]) groups[key] = { name: disp, fullName: k, source: src, date: p.date, photos: [] };
+                        groups[key].photos.push(p.src);
+                    });
+                }
+            });
+        }
+        merge(userData.china, 'china');
+        merge(userData.global, 'global');
+        
+        const arr = Object.values(groups).sort((a,b)=>new Date(b.date)-new Date(a.date));
+        if(!arr.length) { 
+            box.innerHTML='<div class="empty-gallery">暂无回忆</div>'; 
+            document.getElementById('galleryTotal').innerText='0 组'; return; 
+        }
+        
+        document.getElementById('galleryTotal').innerText = `${arr.length} 组`;
+        let html='', lastD='';
+        arr.forEach(g => {
+            if(g.date !== lastD) {
+                if(lastD) html+='</div></div>';
+                html += `<div class="timeline-group"><div class="timeline-dot"></div><div class="timeline-date-label">${g.date||'未知'}</div><div class="timeline-content">`;
+                lastD = g.date;
+            }
+            const idx = galleryPhotos.length;
+            g.photos.forEach(s=>galleryPhotos.push({src:s, name:g.name, date:g.date}));
+            const stack = g.photos.length>1 ? 'stack' : '';
+            const badge = g.photos.length>1 ? `<div class="stack-badge">${g.photos.length}张</div>`:'';
+            html += `<div class="gallery-card ${stack}" onclick="openLightbox(${idx})">${badge}<div class="gallery-img-box"><img src="${g.photos[0]}" class="gallery-img" loading="lazy"></div><div class="gallery-info">${g.name}</div><div class="gallery-type">${g.source==='china'?'🇨🇳':'🌏'}</div></div>`;
+        });
+        html+='</div></div>';
+        box.innerHTML = html;
+    }
+
+    function openLightbox(i) { lbIndex=i; updLB(); document.getElementById('lightbox').classList.add('show'); }
+    function closeLightbox() { document.getElementById('lightbox').classList.remove('show'); }
+    function changeSlide(d) { lbIndex = (lbIndex+d+galleryPhotos.length)%galleryPhotos.length; updLB(); }
+    function updLB() {
+        if(!galleryPhotos.length) return;
+        const p = galleryPhotos[lbIndex];
+        document.getElementById('lbImage').src=p.src;
+        document.getElementById('lbBg').style.backgroundImage=`url(${p.src})`;
+        document.getElementById('lbCity').innerText=p.name;
+        document.getElementById('lbDate').innerText=p.date;
+        document.getElementById('lbCounter').innerText=`${lbIndex+1} / ${galleryPhotos.length}`;
+    }
+
+    function toggleTheme() {
+        const d = document.body.getAttribute('data-theme')==='dark';
+        document.body.setAttribute('data-theme', d?'light':'dark');
+        localStorage.setItem('tcc_theme', d?'light':'dark');
+    }
+    function exportData() {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(userData)],{type:'application/json'}));
+        a.download = 'universal-backup.json'; a.click();
+    }
+    function importData() {
+        const i = document.createElement('input'); i.type='file'; i.onchange=e=>{
+            const r = new FileReader();
+            r.onload=ev=>{ if(confirm('覆盖数据？')){ userData=JSON.parse(ev.target.result); saveData(); renderList(); } };
+            r.readAsText(e.target.files[0]);
+        };
+        i.click();
+    }
+    function resetData() { if(confirm('清空？')){ userData={china:{},global:{}}; saveData(); renderList(); } }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        if(localStorage.getItem('tcc_theme')==='dark') document.body.setAttribute('data-theme','dark');
+    });
+</script>
+</body>
+</html>
